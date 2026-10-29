@@ -102,5 +102,16 @@
 	</array>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.vorssaint.utils.finder-right-click</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>vorssaint-right-click</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

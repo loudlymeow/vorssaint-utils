@@ -535,6 +535,16 @@ enum SettingsDirectory {
                                             finderNewFile.templateLabel]
                                             + FinderNewFileKind.allCases.map { $0.title(finderNewFile) }),
                                        ]),
+                SettingsDirectoryItem(page: .finderRightClick,
+                                       title: FeatureStrings.finderRightClick(language).pageTitle,
+                                       icon: "contextualmenu.and.cursorarrow",
+                                       featureKeywords: [
+                                        (.finderRightClick, [
+                                            FeatureStrings.finderRightClick(language).enableLabel,
+                                            FeatureStrings.finderRightClick(language).newFileLabel,
+                                            FeatureStrings.finderRightClick(language).copyOptionsLabel,
+                                        ]),
+                                       ]),
                 SettingsDirectoryItem(page: .shelf, title: s.shelfName, icon: "tray.full",
                                       keywords: [s.shelfEnable, s.shelfShiftToggle, s.shelfDropZoneToggle, s.shelfEdgeToggle,
                                                  s.shelfClearOnClose, s.shelfShortcutFinderSelection,
