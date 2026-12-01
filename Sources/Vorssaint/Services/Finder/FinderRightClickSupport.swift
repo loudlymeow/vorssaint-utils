@@ -44,6 +44,41 @@ enum FinderRightClickTargetResolver {
     }
 }
 
+/// Paths Finder Sync must watch.
+///
+/// `/` and `/Volumes` stay on the system volume, so they do not cover an
+/// external disk. Each mounted volume root under `/Volumes` is its own
+/// filesystem and has to be listed. That one root covers the disk, including
+/// a right-click on empty space in a Finder window. Folder names on the disk
+/// are not enumerated.
+enum FinderRightClickMonitoredDirectories {
+    static let root = URL(fileURLWithPath: "/", isDirectory: true)
+    static let volumesRoot = URL(fileURLWithPath: "/Volumes", isDirectory: true)
+
+    static func directoryURLs(
+        mountedVolumes: [URL]? = nil,
+        fileManager: FileManager = .default
+    ) -> Set<URL> {
+        var urls: Set<URL> = [
+            root.standardizedFileURL,
+            volumesRoot.standardizedFileURL,
+        ]
+        let volumes = mountedVolumes ?? fileManager.mountedVolumeURLs(
+            includingResourceValuesForKeys: nil,
+            options: [.skipHiddenVolumes]
+        ) ?? []
+        for url in volumes where isExternalVolumeRoot(url) {
+            urls.insert(url.standardizedFileURL)
+        }
+        return urls
+    }
+
+    static func isExternalVolumeRoot(_ url: URL) -> Bool {
+        let path = url.standardizedFileURL.path
+        return path.hasPrefix("/Volumes/") && path != volumesRoot.path
+    }
+}
+
 enum FinderRightClickFileNamePlanner {
     static func nextAvailableURL(in directory: URL,
                                  baseName: String,

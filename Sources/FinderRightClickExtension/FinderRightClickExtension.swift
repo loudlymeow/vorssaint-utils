@@ -39,6 +39,7 @@ final class FinderRightClickExtension: FIFinderSync {
     // Finder serializes menu items and preserves tags, not representedObject.
     private var tagToContext: [Int: MenuActionContext] = [:]
     private var nextTag = 1
+    private var volumeObservers: [NSObjectProtocol] = []
     private let hostURLScheme: String = {
         if let scheme = Bundle.main.object(forInfoDictionaryKey: "VSFinderRightClickHostURLScheme") as? String,
            !scheme.isEmpty {
@@ -53,11 +54,33 @@ final class FinderRightClickExtension: FIFinderSync {
 
     override init() {
         super.init()
-        // `/` alone does not cover volumes mounted under `/Volumes` (external disks).
-        FIFinderSyncController.default().directoryURLs = [
-            URL(fileURLWithPath: "/", isDirectory: true),
-            URL(fileURLWithPath: "/Volumes", isDirectory: true),
-        ]
+        refreshMonitoredDirectories()
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [
+            NSWorkspace.didMountNotification,
+            NSWorkspace.didUnmountNotification,
+            NSWorkspace.didRenameVolumeNotification,
+        ] {
+            volumeObservers.append(center.addObserver(
+                forName: name,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                self?.refreshMonitoredDirectories()
+            })
+        }
+    }
+
+    deinit {
+        let center = NSWorkspace.shared.notificationCenter
+        for observer in volumeObservers {
+            center.removeObserver(observer)
+        }
+    }
+
+    private func refreshMonitoredDirectories() {
+        FIFinderSyncController.default().directoryURLs =
+            FinderRightClickMonitoredDirectories.directoryURLs()
     }
 
     override func menu(for menuKind: FIMenuKind) -> NSMenu? {
@@ -76,10 +99,10 @@ final class FinderRightClickExtension: FIFinderSync {
         let copyURLs: [URL]
         switch menuKind {
         case .contextualMenuForContainer:
-            directory = targetedURL.flatMap {
-                FinderRightClickTargetResolver.isDirectory($0) ? $0 : nil
-            }
-            copyURLs = directory.map { [$0] } ?? []
+            // Empty Finder background. `targetedURL` is that folder; a sandbox
+            // stat of an external volume can fail and would otherwise hide the menu.
+            directory = targetedURL
+            copyURLs = targetedURL.map { [$0] } ?? []
         case .contextualMenuForItems, .contextualMenuForSidebar, .toolbarItemMenu:
             directory = FinderRightClickTargetResolver.targetDirectory(
                 selectedURLs: selectedURLs,

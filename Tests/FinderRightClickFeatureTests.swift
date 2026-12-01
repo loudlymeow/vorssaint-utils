@@ -59,6 +59,26 @@ enum FinderRightClickFeatureTests {
                 selectedURLs: [file], targetedURL: nil) == tempRoot,
                      "selection prefers the first selected item")
 
+        let volumesRoot = URL(fileURLWithPath: "/Volumes", isDirectory: true)
+        let externalA = URL(fileURLWithPath: "/Volumes/RYS", isDirectory: true)
+        let externalB = URL(fileURLWithPath: "/Volumes/OtherDisk", isDirectory: true)
+        let child = externalA.appendingPathComponent("Photos", isDirectory: true)
+        let monitored = FinderRightClickMonitoredDirectories.directoryURLs(
+            mountedVolumes: [
+                FinderRightClickMonitoredDirectories.root,
+                URL(fileURLWithPath: "/System/Volumes/Data", isDirectory: true),
+                externalA,
+                externalB,
+            ]
+        )
+        suite.expect(monitored.contains(FinderRightClickMonitoredDirectories.root)
+                && monitored.contains(volumesRoot)
+                && monitored.contains(externalA.standardizedFileURL)
+                && monitored.contains(externalB.standardizedFileURL)
+                && !monitored.contains(child.standardizedFileURL)
+                && !monitored.contains(URL(fileURLWithPath: "/System/Volumes/Data").standardizedFileURL),
+                     "external disks are watched at their roots, not by folder name")
+
         let configURL = tempRoot.appendingPathComponent("finder-right-click.json")
         suite.expect(FinderRightClickConfigurationStore.load(from: configURL) == .inactiveDefault,
                      "missing config is inactive so the menu stays hidden until the host writes one")
