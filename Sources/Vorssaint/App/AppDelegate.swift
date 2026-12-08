@@ -82,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     func application(_ application: NSApplication, open urls: [URL]) {
         FinderNewFileService.handleOpenURLs(urls)
+        FinderRightClickURLRouter.shared.handle(urls)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -408,11 +409,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             ClipboardHistoryService.shared.flushBeforeTermination()
         }
         KeepAwakeManager.shared.deactivate(reason: .quit)
-    }
-
-    /// Finder Sync asks the host to create files through a custom URL scheme.
-    func application(_ application: NSApplication, open urls: [URL]) {
-        FinderRightClickURLRouter.shared.handle(urls)
     }
 
     /// The lifeline when the menu bar icon goes missing. Opening the app again
